@@ -8,7 +8,7 @@
 
 
 from latqcdtools.physics.statisticalPhysics import O2_3d, O3_3d, O4_3d, Oinf_3d, Z2_3d, Z2_2d, \
-    S3_2d, S4_2d, reweight
+    S3_2d, S4_2d, Ising, Heisenberg, reweight
 import latqcdtools.base.logger as logger
 from latqcdtools.base.fileSystem import ls
 from latqcdtools.base.readWrite import readTable
@@ -37,12 +37,27 @@ def testStatPhys():
     lpass *= univ.hyperscalingCheck()
     univ = Z2_2d()
     lpass *= univ.hyperscalingCheck()
-    if univ.Tc != 2/np.log(1+np.sqrt(2)):
-        logger.TBFail('Z2_2d Tc')
     univ = S3_2d()
     lpass *= univ.hyperscalingCheck()
     univ = S4_2d()
     lpass *= univ.hyperscalingCheck()
+
+    # Spin models should pick out the right universality class and Tc
+    model = Ising(d=2)
+    if model.Tc != 2/np.log(1+np.sqrt(2)):
+        logger.TBFail('2d Ising Tc')
+        lpass = False
+    if not isinstance(model.univ,Z2_2d):
+        logger.TBFail('2d Ising universality class')
+        lpass = False
+    model = Ising(d=3)
+    if not isinstance(model.univ,Z2_3d):
+        logger.TBFail('3d Ising universality class')
+        lpass = False
+    model = Heisenberg(d=3)
+    if not isinstance(model.univ,O3_3d):
+        logger.TBFail('3d Heisenberg universality class')
+        lpass = False
 
     # A test of the reweighter where we check against 16x16 Ising model data
 

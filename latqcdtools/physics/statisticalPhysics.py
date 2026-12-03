@@ -4,8 +4,10 @@
 # D. Clarke
 # 
 # A collection of methods relevant for statistical physics calculations. This includes
-# tables for critical exponents and temperatures from the literature. These tables are
-# not exhaustive. We assume that estimates for multiple critical parameters coming from 
+# tables for critical exponents and temperatures from the literature. Critical exponents
+# are universal, so they are attached to UniversalityClass objects. Critical temperatures
+# depend on the details of the lattice model, so they are attached to SpinModel objects.
+# These tables are not exhaustive. We assume that estimates for multiple critical parameters coming from 
 # the same paper have correctly accounted for correlations; i.e. we do not here account 
 # for the fact that e.g. nu and eta coming from the same Markov chain are correlated.  
 # We do however take into account correlations between exponents given in a paper and 
@@ -17,7 +19,7 @@
 import numpy as np
 import gvar as gv
 import latqcdtools.base.logger as logger
-from latqcdtools.base.check import checkType
+from latqcdtools.base.check import checkType, checkDomain
 from latqcdtools.statistics.statistics import gaudif 
 
 
@@ -28,9 +30,8 @@ def _printExponent(prefix, exponent):
 
 def _getParameter(parameterInfo):
     """
-    Give the weighted average of literature values of some parameter. These are
-    in units with k_B=J=1 and no magnetic field. If there is only one known value,
-    give that back.
+    Give the weighted average of literature values of some parameter. If there is
+    only one known value, give that back.
 
     We follow the PDG prescription for averaging measurements x_i +/- s_i, see Section 5.2.2
     of the introduction to the Review of Particle Physics, DOI: 10.1103/PhysRevD.110.030001.
@@ -104,7 +105,6 @@ class UniversalityClass:
     nus    = {} 
     etas   = {} 
     omegas = {} 
-    Tcs    = {}
 
     alpha = None
     beta  = None
@@ -113,7 +113,6 @@ class UniversalityClass:
     nu    = None
     eta   = None
     omega = None
-    Tc    = None
 
     def __repr__(self) -> str:
         return "UniversalityClass"
@@ -154,7 +153,7 @@ class O2_3d(UniversalityClass):
     symm = "O(2)"
     d    = 3
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     etas = {
         '10.1007/JHEP08(2016)036'     : gv.gvar('0.03852(64)'),
@@ -178,7 +177,7 @@ class O3_3d(UniversalityClass):
     symm = "O(3)"
     d    = 3
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     etas = {
         '10.1007/JHEP08(2016)036'  : gv.gvar('0.0386(12)'),
@@ -186,13 +185,7 @@ class O3_3d(UniversalityClass):
     nus  = {
         '10.1007/JHEP08(2016)036'  : gv.gvar('0.7121(28)'),
     }
-    Tcs  = {
-        '10.1103/PhysRevB.43.6087' : gv.gvar('1.44321(21)'),
-        '10.1103/PhysRevB.48.936'  : gv.gvar('1.44300(21)')
-    }
-    _statisticalConsistencyCheck(Tcs,'Tc')
 
-    Tc    = _getParameter(Tcs)
     eta   = _getParameter(etas)
     nu    = _getParameter(nus)
     gamma = nu*(2-eta)
@@ -205,7 +198,7 @@ class O4_3d(UniversalityClass):
     symm = "O(4)"
     d    = 3
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     nus    = {
         '10.1103/PhysRevD.51.2404'         : gv.gvar('0.7479(90)')
@@ -234,7 +227,7 @@ class Oinf_3d(UniversalityClass):
     symm = "O(inf)"
     d    = 3
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
     beta  = 1/2
     delta = 5
     alpha = 2.-beta*(1.+delta)
@@ -254,7 +247,7 @@ class Z2_3d(UniversalityClass):
     symm = "Z_2"
     d    = 3
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     etas = {
         '10.1007/s10955-014-1042-7'     : gv.gvar('0.03631(3)'),      # 2014 CBS
@@ -293,37 +286,16 @@ class Z2_3d(UniversalityClass):
         '10.1142/S0129183199000929'    : gv.gvar('0.32682(38)'),     # 1999
         '10.1088/0305-4470/32/1/004'   : gv.gvar('0.32597(40)'),     # 1999
     }
-    Tcs  = {
-        '10.1088/0305-4470/16/15/023'  : gv.gvar('4.51152(10)'),     # 1983 HT
-        '10.1103/PhysRevB.29.4030'     : gv.gvar('4.51154(13)'),     # 1984
-        '10.1103/PhysRevB.32.1720'     : gv.gvar('4.51162(11)'),     # 1985
-        '10.1209/0295-5075/16/2/003'   : gv.gvar('4.511528(20)'),    # 1991
-        '10.1143/JPSJ.60.1978'         : gv.gvar('4.511475(61)'),    # 1991
-        '10.1016/0378-4371(93)90208-L' : gv.gvar('4.511658(81)'),    # 1993
-        '10.1016/0378-4371(94)90490-1' : gv.gvar('4.511463(45)'),    # 1994
-        '10.1088/0305-4470/28/22/007'  : gv.gvar('4.511524(20)'),    # 1995
-        '10.1088/0305-4470/29/17/042'  : gv.gvar('4.511528(12)'),    # 1996
-        '10.1142/S0129183196000247'    : gv.gvar('4.511516(20)'),    # 1996
-        '10.1103/PhysRevE.54.2291'     : gv.gvar('4.51152(31)'),     # 1996
-        '10.1103/PhysRevB.56.8212'     : gv.gvar('4.51135(18)'),     # 1997 HT
-        '10.1103/PhysRevB.58.11552'    : gv.gvar('4.5115279(61)'),   # 1998 HT
-        '10.1142/S0129183198000157'    : gv.gvar('4.511414(81)'),    # 1998 HT
-        '10.1142/S0129183199000929'    : gv.gvar('4.511524(20)'),    # 1999
-        '10.1103/PhysRevB.82.174433'   : gv.gvar('4.5115232(17)'),   # 2010  
-    }
     _statisticalConsistencyCheck(etas,'eta')
     _statisticalConsistencyCheck(nus,'nu')
     _statisticalConsistencyCheck(betas,'beta')
-    _statisticalConsistencyCheck(Tcs,'Tc')
 
-    Tc    = _getParameter(Tcs)
     eta   = _getParameter(etas)
     nu    = _getParameter(nus)
     beta  = _getParameter(betas)
     alpha = 2 - nu*d
     gamma = nu*(2 - eta)
     delta = nu*d/beta-1.
-    eta   = 2.-gamma/nu
 
 
 # 2d Ising model
@@ -334,7 +306,7 @@ class Z2_2d(UniversalityClass):
     symm = "Z_2"
     d    = 2
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     alpha = 0
     beta  = 1/8
@@ -342,7 +314,6 @@ class Z2_2d(UniversalityClass):
     delta = 15
     nu    = 1
     eta   = 1/4
-    Tc    = 2/np.log(1+np.sqrt(2))
 
 
 # 2d Potts q=3/ hard hexagon model 
@@ -353,7 +324,7 @@ class S3_2d(UniversalityClass):
     symm = "S_3"
     d    = 2
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     alpha = 1/3 
     beta  = 1/9
@@ -371,7 +342,7 @@ class S4_2d(UniversalityClass):
     symm = "S_4"
     d    = 2
     def __repr__(self) -> str:
-        return super().__repr__()+':'+self.name
+        return super().__repr__()+':'+self.name()
 
     alpha = 2/3 
     beta  = 1/12
@@ -379,6 +350,115 @@ class S4_2d(UniversalityClass):
     delta = 15
     nu    = 2/3
     eta   = 1/4
+
+
+class SpinModel:
+
+    """ 
+    Skeleton spin model from which all others inherit. A spin model is specified by its
+    symmetry, dimension, lattice geometry, interaction, and external field. The symmetry and
+    dimension pick out the universality class, which holds the critical exponents. The
+    remaining details only affect non-universal quantities like the critical temperature.
+
+    Literature values of Tc are collected in _Tcs, keyed by (geo, d, interaction). Each
+    subclass gives its universality classes in _universality, keyed by d.
+    """
+
+    symm          = None
+    conventions   = None
+    _universality = {}
+    _Tcs          = {}
+
+    def __init__(self, d, geo='hypercubic', interaction='NN', h=0):
+        """ 
+        Args:
+            d (int): Number of dimensions.
+            geo (str, optional): Lattice geometry. Defaults to 'hypercubic'.
+            interaction (str, optional): Which spins interact. Defaults to 'NN' (nearest neighbor).
+            h (float, optional): External magnetic field. Defaults to 0.
+        """
+        checkType(int,d=d)
+        checkDomain(geo,['hypercubic'])
+        checkDomain(interaction,['NN'])
+        self.d           = d
+        self.geo         = geo
+        self.interaction = interaction
+        self.h           = h
+        if h != 0:
+            logger.TBRaise('No critical point for h != 0.')
+        if d not in self._universality:
+            logger.TBRaise(f'No universality class known for {self.symm} in d={d}.')
+        self.univ        = self._universality[d]()
+        key = (geo, d, interaction)
+        if key in self._Tcs:
+            self.Tcs = self._Tcs[key]
+            self.Tc  = _getParameter(self.Tcs)
+        else:
+            self.Tcs = {}
+            self.Tc  = None
+
+    def __repr__(self) -> str:
+        return "SpinModel:"+self.name()
+
+    def name(self) -> str:
+        return f"{self.d}d {self.geo} {self.interaction} {self.symm}"
+
+
+def _checkTcs(Tcs):
+    """ 
+    Check each collection of literature Tc values in Tcs for statistical tension. A lone
+    value, which may be exact, has nothing to be in tension with, so it is skipped.
+    """
+    for key in Tcs:
+        if len(Tcs[key]) > 1:
+            _statisticalConsistencyCheck(Tcs[key],f'Tc {key}')
+
+
+class Ising(SpinModel):
+    symm          = "Z_2"
+    conventions   = "H = -J sum_<ij> s_i s_j - h sum_i s_i, s_i = +-1, k_B = J = 1"
+    _universality = { 2 : Z2_2d,
+                      3 : Z2_3d }
+
+    # The d=3 results are summarized in 10.1016/S0370-1573(00)00127-7; see the comment above
+    # Z2_3d for their provenance.
+    _Tcs = {
+        ('hypercubic', 2, 'NN') : {
+            '10.1103/PhysRev.65.117'       : 2/np.log(1+np.sqrt(2)),     # Onsager 1944 exact
+        },
+        ('hypercubic', 3, 'NN') : {
+            '10.1088/0305-4470/16/15/023'  : gv.gvar('4.51152(10)'),     # 1983 HT
+            '10.1103/PhysRevB.29.4030'     : gv.gvar('4.51154(13)'),     # 1984
+            '10.1103/PhysRevB.32.1720'     : gv.gvar('4.51162(11)'),     # 1985
+            '10.1209/0295-5075/16/2/003'   : gv.gvar('4.511528(20)'),    # 1991
+            '10.1143/JPSJ.60.1978'         : gv.gvar('4.511475(61)'),    # 1991
+            '10.1016/0378-4371(93)90208-L' : gv.gvar('4.511658(81)'),    # 1993
+            '10.1016/0378-4371(94)90490-1' : gv.gvar('4.511463(45)'),    # 1994
+            '10.1088/0305-4470/28/22/007'  : gv.gvar('4.511524(20)'),    # 1995
+            '10.1088/0305-4470/29/17/042'  : gv.gvar('4.511528(12)'),    # 1996
+            '10.1142/S0129183196000247'    : gv.gvar('4.511516(20)'),    # 1996
+            '10.1103/PhysRevE.54.2291'     : gv.gvar('4.51152(31)'),     # 1996
+            '10.1103/PhysRevB.56.8212'     : gv.gvar('4.51135(18)'),     # 1997 HT
+            '10.1103/PhysRevB.58.11552'    : gv.gvar('4.5115279(61)'),   # 1998 HT
+            '10.1142/S0129183198000157'    : gv.gvar('4.511414(81)'),    # 1998 HT
+            '10.1142/S0129183199000929'    : gv.gvar('4.511524(20)'),    # 1999
+            '10.1103/PhysRevB.82.174433'   : gv.gvar('4.5115232(17)'),   # 2010  
+        },
+    }
+    _checkTcs(_Tcs)
+
+
+class Heisenberg(SpinModel):
+    symm          = "O(3)"
+    conventions   = "H = -J sum_<ij> S_i.S_j - h.sum_i S_i, |S_i| = 1, k_B = J = 1"
+    _universality = { 3 : O3_3d }
+    _Tcs = {
+        ('hypercubic', 3, 'NN') : {
+            '10.1103/PhysRevB.43.6087' : gv.gvar('1.44321(21)'),
+            '10.1103/PhysRevB.48.936'  : gv.gvar('1.44300(21)'),
+        },
+    }
+    _checkTcs(_Tcs)
 
 
 def reweight(X, pRW, p0, S, returnNeff=False):
